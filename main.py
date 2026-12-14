@@ -225,20 +225,34 @@ def cover_size(n, adj):
     return total
 
 
+_BITS = tuple(1 << i for i in range(40))
+
+
 def solve(data):
-    nums = iter(map(int, data.split()))
-    t = next(nums, 0)
+    # Index-based scan over the split tokens: avoids iterator/next()
+    # call overhead in the edge loop, the hottest parsing path when a
+    # batch carries duplicated edges (up to 1,560 lines per graph).
+    toks = data.split()
+    if not toks:
+        return ""
+    t = int(toks[0])
+    pos = 1
+    bits = _BITS
     out = []
+    append = out.append
     for _ in range(t):
-        n = next(nums)
-        m = next(nums)
+        n = int(toks[pos])
+        m = int(toks[pos + 1])
+        pos += 2
         adj = [0] * n
-        for _ in range(m):
-            u = next(nums)
-            v = next(nums)
-            adj[u] |= 1 << v
-            adj[v] |= 1 << u
-        out.append(str(cover_size(n, adj)))
+        end = pos + 2 * m
+        while pos < end:
+            u = int(toks[pos])
+            v = int(toks[pos + 1])
+            pos += 2
+            adj[u] |= bits[v]
+            adj[v] |= bits[u]
+        append(str(cover_size(n, adj)))
     return "\n".join(out) + ("\n" if out else "")
 
 
